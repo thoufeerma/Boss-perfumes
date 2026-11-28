@@ -73,9 +73,15 @@
       "lastName": "Last Name",
       "address": "Address",
       "city": "City",
-      "postcode": "Postal Code",
+      "postcode": "ZIP Code (optional)",
       "country": "Country"
     },
+    "useMyLocation": "Use my current location",
+    "locating": "Finding your location...",
+    "locationAdded": "Location added. Please check the address and add your building and flat number.",
+    "locationDenied": "Location access was blocked. Allow location for this site in your browser settings, or type your address.",
+    "locationUnavailable": "We couldn't get your location. Please type your address.",
+    "locationUnsupported": "Your browser doesn't support location. Please type your address.",
     "placeOrder": "Place Order",
     "processing": "Processing..."
   },

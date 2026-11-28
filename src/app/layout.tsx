@@ -15,6 +15,7 @@ const cormorant = Cormorant_Garamond({
 
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { WhatsAppButton } from "@/components/common/WhatsAppButton";
 import { MobileMenu } from "@/components/navigation/MobileMenu";
 import { SearchDrawer } from "@/components/navigation/SearchDrawer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
@@ -68,6 +69,7 @@ export default async function RootLayout({
               <CartDrawer />
               <main className="flex-1">{children}</main>
               <Footer />
+              <WhatsAppButton />
             </CartProvider>
           </AuthProvider>
         </I18nProvider>

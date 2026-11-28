@@ -7,7 +7,8 @@ import { useCustomerStore } from "@/store/customer-store";
 import { useCartContext } from "@/components/cart/CartProvider";
 import { addToCart, updateCustomerAddress } from "@/api/cart";
 import { PaymentMethodSelector } from "./PaymentMethodSelector";
-import { useT } from "@/components/i18n/I18nProvider";
+import { useT, useLocale } from "@/components/i18n/I18nProvider";
+import { MapPin, Loader2 } from "lucide-react";
 
 function PaymentFlowSkeleton() {
   return (
@@ -86,6 +87,12 @@ export function PaymentFlow() {
   const [createdOrderId, setCreatedOrderId] = useState<number | null>(null);
 
   const [countryQuery, setCountryQuery] = useState("United Arab Emirates (AE)");
+  const locale = useLocale();
+  // GPS position the shopper shared with "Use my current location"; saved on the order so
+  // the courier gets an exact pin. Cleared if they type a different city.
+  const [deliveryLocation, setDeliveryLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationStatus, setLocationStatus] = useState<"idle" | "locating" | "added" | "error">("idle");
+  const [locationMessage, setLocationMessage] = useState<string | null>(null);
   const [showCountryDropdown, setShowCountryDropdown] = useState(false);
   const countryRef = useRef<HTMLDivElement>(null);
 
@@ -179,6 +186,68 @@ export function PaymentFlow() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
+    if (e.target.name === "city" && deliveryLocation) {
+      setDeliveryLocation(null);
+      setLocationStatus("idle");
+      setLocationMessage(null);
+    }
+  };
+
+  const handleUseMyLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocationStatus("error");
+      setLocationMessage(t.checkout.locationUnsupported);
+      return;
+    }
+    setLocationStatus("locating");
+    setLocationMessage(null);
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude: lat, longitude: lng } = position.coords;
+        try {
+          const res = await fetch(`/api/geocode/reverse?lat=${lat}&lng=${lng}&lang=${locale}`);
+          if (!res.ok) throw new Error(`Reverse geocode returned ${res.status}`);
+          const place = await res.json();
+
+          const countryObj = COUNTRIES.find(c => c.code === place.country);
+          const next = {
+            ...form,
+            address_1: place.address_1 || form.address_1,
+            city: place.city || form.city,
+            postcode: place.postcode || form.postcode,
+            country: countryObj ? countryObj.code : form.country,
+          };
+          setForm(next);
+          if (countryObj) setCountryQuery(`${countryObj.name} (${countryObj.code})`);
+          setDeliveryLocation({ lat, lng });
+          setLocationStatus("added");
+          setLocationMessage(t.checkout.locationAdded);
+
+          // Recalculate shipping for the new address.
+          const updated = await updateCustomerAddress({
+            country: next.country || "AE",
+            city: next.city,
+            postcode: next.postcode,
+            address_1: next.address_1,
+            first_name: next.first_name,
+            last_name: next.last_name,
+            phone: next.phone,
+            email: next.email,
+          });
+          if (updated) setCart(updated);
+        } catch (err) {
+          console.error("[PaymentFlow] Reverse geocode failed:", err);
+          setLocationStatus("error");
+          setLocationMessage(t.checkout.locationUnavailable);
+        }
+      },
+      (geoError) => {
+        setLocationStatus("error");
+        setLocationMessage(geoError.code === geoError.PERMISSION_DENIED ? t.checkout.locationDenied : t.checkout.locationUnavailable);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
   };
 
   const handleInputBlur = (e: React.FocusEvent<HTMLInputElement>) => {
@@ -241,7 +310,8 @@ export function PaymentFlow() {
           billing,
           shipping,
           paymentMethod: selectedPaymentMethod,
-          existingOrderId: createdOrderId
+          existingOrderId: createdOrderId,
+          deliveryLocation,
         }),
       });
 
@@ -305,12 +375,35 @@ export function PaymentFlow() {
 
       <section>
         <h2 className="text-sm font-medium tracking-widest uppercase text-brand-text mb-6">{t.checkout.shippingAddress}</h2>
+        <div className="mb-4">
+          <button
+            type="button"
+            onClick={handleUseMyLocation}
+            disabled={locationStatus === "locating"}
+            className="w-full flex items-center justify-center gap-2 border border-brand-text text-brand-text p-4 text-sm font-medium tracking-wide hover:bg-brand-text hover:text-white transition-colors disabled:opacity-60 disabled:cursor-wait"
+          >
+            {locationStatus === "locating" ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <MapPin className="w-4 h-4" aria-hidden="true" />
+            )}
+            {locationStatus === "locating" ? t.checkout.locating : t.checkout.useMyLocation}
+          </button>
+          {locationMessage && (
+            <p
+              role="status"
+              className={`mt-2 text-sm ${locationStatus === "error" ? "text-red-600" : "text-green-700"}`}
+            >
+              {locationMessage}
+            </p>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-4">
           <input type="text" name="first_name" required value={form.first_name} onChange={handleInputChange} placeholder={t.checkout.fields.firstName} className="w-full bg-brand-surface border border-brand-border p-4 focus:outline-none focus:border-brand-text transition-colors" />
           <input type="text" name="last_name" required value={form.last_name} onChange={handleInputChange} placeholder={t.checkout.fields.lastName} className="w-full bg-brand-surface border border-brand-border p-4 focus:outline-none focus:border-brand-text transition-colors" />
           <input type="text" name="address_1" required value={form.address_1} onChange={handleInputChange} onBlur={handleInputBlur} placeholder={t.checkout.fields.address} className="col-span-2 w-full bg-brand-surface border border-brand-border p-4 focus:outline-none focus:border-brand-text transition-colors" />
           <input type="text" name="city" required value={form.city} onChange={handleInputChange} onBlur={handleInputBlur} placeholder={t.checkout.fields.city} className="w-full bg-brand-surface border border-brand-border p-4 focus:outline-none focus:border-brand-text transition-colors" />
-          <input type="text" name="postcode" required value={form.postcode} onChange={handleInputChange} onBlur={handleInputBlur} placeholder={t.checkout.fields.postcode} className="w-full bg-brand-surface border border-brand-border p-4 focus:outline-none focus:border-brand-text transition-colors" />
+          <input type="text" name="postcode" autoComplete="postal-code" value={form.postcode} onChange={handleInputChange} onBlur={handleInputBlur} placeholder={t.checkout.fields.postcode} className="w-full bg-brand-surface border border-brand-border p-4 focus:outline-none focus:border-brand-text transition-colors" />
           <div className="col-span-2 relative" ref={countryRef}>
             {(() => {
               const selectedCountryObj = COUNTRIES.find(c => c.code === form.country);

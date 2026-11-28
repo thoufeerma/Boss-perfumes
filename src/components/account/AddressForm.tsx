@@ -80,8 +80,8 @@ export function AddressForm({ type, data }: { type: "billing" | "shipping", data
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs uppercase tracking-widest text-brand-text mb-2">Postcode / ZIP</label>
-          <input type="text" name="postcode" defaultValue={data?.postcode} className="w-full border border-brand-border p-3 text-sm focus:outline-none" required />
+          <label className="block text-xs uppercase tracking-widest text-brand-text mb-2">ZIP Code <span className="normal-case tracking-normal text-brand-text-muted">(optional)</span></label>
+          <input type="text" name="postcode" autoComplete="postal-code" defaultValue={data?.postcode} className="w-full border border-brand-border p-3 text-sm focus:outline-none" />
         </div>
         <div>
           <label className="block text-xs uppercase tracking-widest text-brand-text mb-2">Country / Region</label>

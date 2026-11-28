@@ -22,7 +22,7 @@ export function Hero({ data }: HeroProps) {
       {/* Left Content */}
       <div className="w-full md:w-1/2 flex-1 md:h-full flex flex-col justify-center px-6 lg:px-16 xl:px-24 z-10 pt-32 pb-12 md:py-0">
         <h1 className="text-5xl md:text-6xl lg:text-[5.5rem] leading-[1.1] font-serif tracking-tight text-brand-text mb-6 mt-4 md:mt-0">
-          {headingText.split("\n").map((line, i, arr) => (
+          {headingText.trim().split(/\r?\n/).map((line, i, arr) => (
             <React.Fragment key={i}>
               {line}
               {i < arr.length - 1 && <br />}

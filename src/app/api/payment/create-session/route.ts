@@ -15,6 +15,15 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { billing, shipping, paymentMethod, existingOrderId } = body;
 
+    // Optional GPS pin from "Use my current location" at checkout, for the courier.
+    const rawLat = Number(body?.deliveryLocation?.lat);
+    const rawLng = Number(body?.deliveryLocation?.lng);
+    const deliveryLocation =
+      Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180
+        ? `${rawLat.toFixed(6)},${rawLng.toFixed(6)}`
+        : null;
+    const locationMeta = deliveryLocation ? [{ key: "_delivery_location", value: deliveryLocation }] : [];
+
     const cookieStore = await cookies();
     const cartToken = cookieStore.get("wc_cart_token")?.value;
 
@@ -137,6 +146,7 @@ export async function POST(request: NextRequest) {
         meta_data: [
           { key: "_payment_provider", value: selectedMethod.provider },
           ...(cartToken ? [{ key: "_wc_cart_token", value: cartToken }] : []),
+          ...locationMeta,
         ]
       };
 
@@ -166,7 +176,8 @@ export async function POST(request: NextRequest) {
             { key: "_payment_provider", value: selectedMethod.provider },
             ...(cartToken ? [{ key: "_wc_cart_token", value: cartToken }] : []),
             { key: "_transaction_id", value: "" }, // Clear stale transaction
-            { key: "_session_id", value: "" } // Clear stale session
+            { key: "_session_id", value: "" }, // Clear stale session
+            ...locationMeta,
           ]
         })
       });
@@ -176,7 +187,10 @@ export async function POST(request: NextRequest) {
     await fetchWC(`orders/${orderId}/notes`, {
       method: "POST",
       body: JSON.stringify({
-        note: `Payment Provider: ${selectedMethod.provider}\nSession Created`,
+        note: `Payment Provider: ${selectedMethod.provider}\nSession Created` +
+          (deliveryLocation
+            ? `\nDelivery pin (shared by customer): https://www.google.com/maps?q=${deliveryLocation}`
+            : ""),
         customer_note: false
       })
     });
