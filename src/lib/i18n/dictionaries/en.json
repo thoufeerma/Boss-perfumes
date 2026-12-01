@@ -76,6 +76,7 @@
       "postcode": "ZIP Code (optional)",
       "country": "Country"
     },
+    "paymentUnconfirmed": "We couldn't confirm your payment yet. If you were charged, please don't pay again. Contact us and we'll check it for you.",
     "useMyLocation": "Use my current location",
     "locating": "Finding your location...",
     "locationAdded": "Location added. Please check the address and add your building and flat number.",

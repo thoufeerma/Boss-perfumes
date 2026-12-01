@@ -285,7 +285,7 @@ export async function POST(request: NextRequest) {
     const cancelUrl = `${reqOrigin}/checkout?error=cancel`;
 
     const provider = getPaymentProvider(selectedMethod.id);
-    const session = await provider.createSession({
+    const { orderMeta, ...session } = await provider.createSession({
       orderId: orderId as number,
       amount: standardAmount,
       shippingAmount: shippingAmount,
@@ -304,6 +304,20 @@ export async function POST(request: NextRequest) {
       orderKey: orderResponse?.order_key,
       paymentUrl: orderResponse?.payment_url,
     });
+
+    // Must be saved before the shopper pays: the webhook refuses a payment that the
+    // order has no record of.
+    if (orderMeta?.length) {
+      const saved = await fetchWC(`orders/${orderId}`, {
+        method: "PUT",
+        body: JSON.stringify({ meta_data: orderMeta }),
+      });
+      const savedKeys = (saved?.meta_data || []).map((m: { key: string }) => m.key);
+      if (saved?.id !== orderId || !orderMeta.every((m) => savedKeys.includes(m.key))) {
+        console.error(`[Create Session] Could not save the payment reference on order ${orderId}.`);
+        throw new Error("We couldn't start this payment. You have not been charged. Please try again.");
+      }
+    }
 
     // Keep the WooCommerce cart active during payment attempt.
     // If the payment fails or is cancelled, the customer's cart remains completely intact.

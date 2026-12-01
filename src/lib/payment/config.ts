@@ -31,14 +31,22 @@ export const paymentConfig = {
   },
 
   paymob: {
-    enabled: process.env.NEXT_PUBLIC_PAYMOB_ENABLED === "true" || process.env.PAYMOB_ENABLED === "true",
-    apiKey: process.env.PAYMOB_API_KEY,
+    // Switched on AND fully configured. Without the HMAC secret no payment can be
+    // confirmed, so shoppers must not be offered Paymob at all.
+    enabled:
+      (process.env.NEXT_PUBLIC_PAYMOB_ENABLED === "true" || process.env.PAYMOB_ENABLED === "true") &&
+      Boolean(
+        process.env.PAYMOB_HMAC_SECRET &&
+        process.env.PAYMOB_SECRET_KEY &&
+        (process.env.NEXT_PUBLIC_PAYMOB_PUBLIC_KEY || process.env.PAYMOB_PUBLIC_KEY) &&
+        (process.env.NEXT_PUBLIC_PAYMOB_INTEGRATION_ID || process.env.PAYMOB_INTEGRATION_ID)
+      ),
     secretKey: process.env.PAYMOB_SECRET_KEY,
     publicKey: process.env.NEXT_PUBLIC_PAYMOB_PUBLIC_KEY || process.env.PAYMOB_PUBLIC_KEY,
     integrationId: process.env.NEXT_PUBLIC_PAYMOB_INTEGRATION_ID || process.env.PAYMOB_INTEGRATION_ID,
-    iframeId: process.env.NEXT_PUBLIC_PAYMOB_IFRAME_ID || process.env.PAYMOB_IFRAME_ID,
     hmacSecret: process.env.PAYMOB_HMAC_SECRET,
     baseUrl: process.env.NEXT_PUBLIC_PAYMOB_BASE_URL || process.env.PAYMOB_BASE_URL || "https://uae.paymob.com",
+    checkoutUrl: process.env.PAYMOB_CHECKOUT_URL || "https://uae.checkout.paymob.com",
   },
 
   nomod: {

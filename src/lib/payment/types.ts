@@ -27,6 +27,11 @@ export interface PaymentSessionResponse {
   sessionId: string;
   publicKey?: string;
   redirectUrl?: string;
+  /**
+   * Meta to save on the WooCommerce order before the shopper is sent to pay. Server-side
+   * only: never returned to the browser.
+   */
+  orderMeta?: { key: string; value: string }[];
 }
 
 export interface PaymentProvider {
@@ -52,8 +57,16 @@ export interface PaymentProvider {
    *
    * `amountPaid` (major units) and `currency`, when the provider's signed data carries
    * them, are checked against the order before it is marked paid.
+   *
+   * `requiredOrderMetaKey`: meta key the order must already have (saved via `orderMeta`
+   * when the payment was started). Proves the payment belongs to this order when the
+   * provider does not sign its order reference (Paymob). With it set, a payment other
+   * than the one that paid the order can only add a staff note.
+   *
+   * `amountRefunded` (major units): when set on a refund and less than the order total,
+   * staff get a note and the order status is left alone.
    */
-  handleWebhookEvent(payload: any): Promise<{ orderId: number; status: 'pending' | 'authorized' | 'processing' | 'completed' | 'cancelled' | 'failed' | 'refunded', eventId?: string, transactionId?: string, provider?: string, metadata?: Record<string, any>, amountPaid?: number, currency?: string } | null>;
+  handleWebhookEvent(payload: any): Promise<{ orderId: number; status: 'pending' | 'authorized' | 'processing' | 'completed' | 'cancelled' | 'failed' | 'refunded', eventId?: string, transactionId?: string, provider?: string, metadata?: Record<string, any>, amountPaid?: number, currency?: string, requiredOrderMetaKey?: string, amountRefunded?: number } | null>;
 
   /**
    * Evaluates if the provider is eligible for the current cart/order.

@@ -4,6 +4,28 @@ import { fetchWC } from "@/api/client";
 import { getEnabledPaymentMethods } from "./registry";
 import { amountCoversOrder, claimTransactionForOrder, isPaidStatus } from "./verification";
 
+/** Adds a staff note once per event and leaves the order's status and payment details alone. */
+async function addNoteOnly(order: any, eventId: string | undefined, note: string) {
+  const processed = order.meta_data?.find((m: any) => m.key === "_processed_webhook_events")?.value;
+  const events: string[] = Array.isArray(processed) ? processed : [];
+
+  if (!eventId || !events.includes(eventId)) {
+    await fetchWC(`orders/${order.id}/notes`, {
+      method: "POST",
+      body: JSON.stringify({ note, customer_note: false }),
+    });
+    if (eventId) {
+      await fetchWC(`orders/${order.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          meta_data: [{ key: "_processed_webhook_events", value: [...events, eventId].slice(-20) }],
+        }),
+      });
+    }
+  }
+  return NextResponse.json({ received: true });
+}
+
 export async function processWebhook(request: NextRequest, providerId?: string) {
   try {
     const rawBody = await request.text();
@@ -73,12 +95,44 @@ export async function processWebhook(request: NextRequest, providerId?: string) 
       return NextResponse.json({ received: true });
     }
 
-    const { orderId, status, eventId: providerEventId, transactionId, provider: providerName, metadata: providerMetadata, amountPaid, currency } = event;
+    const { orderId, status, eventId: providerEventId, transactionId, provider: providerName, metadata: providerMetadata, amountPaid, currency, requiredOrderMetaKey, amountRefunded } = event;
 
     // Fetch current order to check state and idempotency
     const currentOrder = await fetchWC(`orders/${orderId}`, { method: "GET" });
     if (!currentOrder || currentOrder.id !== orderId) {
        return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    if (requiredOrderMetaKey) {
+      const orderMeta: any[] = currentOrder.meta_data || [];
+      if (!orderMeta.some((m) => m.key === requiredOrderMetaKey)) {
+        console.error(`[Webhook] Order ${orderId} has no record of this ${canonicalProviderId} payment (${requiredOrderMetaKey}). Nothing changed.`);
+        return NextResponse.json({ error: "Payment does not belong to this order" }, { status: 409 });
+      }
+
+      // Which payment paid this order. Guards against an abandoned attempt, or a second
+      // payment and its refund, changing an order that something else already paid for.
+      const paidBy = orderMeta.find((m) => m.key === "_paid_by_payment_ref")?.value;
+      const alreadySettled = Boolean(paidBy) || ["processing", "completed", "refunded"].includes(currentOrder.status);
+
+      if (paidBy !== requiredOrderMetaKey) {
+        if (isPaidStatus(status) && alreadySettled) {
+          return addNoteOnly(currentOrder, providerEventId,
+            `⚠️ Possible double payment: ${providerName} reports another payment of ${amountPaid} ${currency || ""} (transaction ${transactionId}), but this order was already paid or refunded. Check both payments and refund one if needed. The order was not changed.`);
+        }
+        if (status === "refunded") {
+          return addNoteOnly(currentOrder, providerEventId,
+            `${providerName} reports a refund or void of ${amountRefunded} ${currency || ""} for a payment that is not the one recorded as paying this order. The order was not changed.`);
+        }
+      }
+      if (!isPaidStatus(status) && status !== "refunded" && alreadySettled) {
+        return NextResponse.json({ received: true, message: "Order already settled" });
+      }
+    }
+
+    if (status === "refunded" && amountRefunded !== undefined && !amountCoversOrder(amountRefunded, currentOrder)) {
+      return addNoteOnly(currentOrder, providerEventId,
+        `${providerName} reports a partial refund: ${amountRefunded} ${currency || ""} of ${currentOrder.total}. Check the amount in ${providerName} and record it on this order. The order status was not changed.`);
     }
 
     if (isPaidStatus(status)) {
@@ -199,6 +253,10 @@ export async function processWebhook(request: NextRequest, providerId?: string) 
       metaData.push({ key: "_payment_provider", value: providerName });
     }
     
+    if (requiredOrderMetaKey && isPaidStatus(status)) {
+      metaData.push({ key: "_paid_by_payment_ref", value: requiredOrderMetaKey });
+    }
+
     // Add provider-specific metadata
     if (providerMetadata) {
       for (const [key, value] of Object.entries(providerMetadata)) {
