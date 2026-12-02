@@ -1,5 +1,11 @@
 import { Metadata } from "next";
 
+/**
+ * The site's main address. Must be the www one: the address without it redirects, and
+ * search engines need canonical links and sitemap URLs that do not.
+ */
+export const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://www.bossperfumes.com").replace(/\/+$/, "");
+
 export interface PageMetadataConfig {
   title: string;
   description?: string;
@@ -16,7 +22,7 @@ export function generatePageMetadata({
   image = "/images/og-default.jpg"
 }: PageMetadataConfig): Metadata {
   const siteName = "Boss Perfumes";
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bossperfumes.com";
+  const baseUrl = SITE_URL;
   
   // Clean up title
   const cleanTitle = title.includes(siteName) ? title : `${title} | ${siteName}`;

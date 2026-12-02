@@ -30,7 +30,25 @@
     "womens": "Women's",
     "unisex": "Unisex",
     "support": "Support",
-    "contactUs": "Contact Us"
+    "contactUs": "Contact Us",
+    "blog": "Blog",
+    "sitemap": "Sitemap"
+  },
+  "blog": {
+    "title": "Blog",
+    "intro": "Fragrance guides, new arrivals and stories from Boss Perfumes.",
+    "empty": "No posts yet. Please check back soon.",
+    "error": "We couldn't load the blog right now. Please try again shortly.",
+    "readMore": "Read more",
+    "back": "Back to blog",
+    "newer": "Newer posts",
+    "older": "Older posts"
+  },
+  "sitemap": {
+    "title": "Sitemap",
+    "intro": "Find every section of the Boss Perfumes store.",
+    "allPosts": "All posts",
+    "allBrands": "All brands"
   },
   "policies": {
     "terms": "Terms & Conditions",
