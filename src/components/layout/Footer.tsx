@@ -64,7 +64,7 @@ export async function Footer() {
             <li><Link href="/returns" className="text-sm text-brand-text-muted hover:text-brand-text transition-colors">{t.policies.requestReturn || "Request Return"}</Link></li>
             <li><Link href="/shipping" className="text-sm text-brand-text-muted hover:text-brand-text transition-colors">{t.policies.shipping}</Link></li>
             <li><Link href="/contact" className="text-sm text-brand-text-muted hover:text-brand-text transition-colors">{t.footer.contactUs}</Link></li>
-            <li><Link href="/our-boutique" className="text-sm text-brand-text-muted hover:text-brand-text transition-colors">{t.nav.boutique || "Our Boutique"}</Link></li>
+            <li><Link href="/about-us" className="text-sm text-brand-text-muted hover:text-brand-text transition-colors">{t.nav.about}</Link></li>
             <li><Link href="/blog" className="text-sm text-brand-text-muted hover:text-brand-text transition-colors">{t.footer.blog}</Link></li>
             <li><Link href="/sitemap" className="text-sm text-brand-text-muted hover:text-brand-text transition-colors">{t.footer.sitemap}</Link></li>
           </ul>

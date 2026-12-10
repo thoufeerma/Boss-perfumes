@@ -65,7 +65,7 @@ export default async function SitemapPage() {
       title: t.footer.support,
       links: [
         { href: "/contact", label: t.footer.contactUs },
-        { href: "/our-boutique", label: t.nav.boutique },
+        { href: "/about-us", label: t.nav.about },
         { href: "/returns", label: t.policies.requestReturn },
         { href: "/shipping", label: t.policies.shipping },
         { href: "/refund", label: t.policies.refund },

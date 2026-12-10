@@ -5,7 +5,7 @@ import { virtualCollections } from "@/config/collectionMetadata";
 
 /** Public pages that always exist. Account, cart and checkout pages are left out. */
 export const STATIC_PATHS = [
-  "", "/collections", "/brands", "/blog", "/our-boutique", "/contact",
+  "", "/collections", "/brands", "/blog", "/about-us", "/contact",
   "/returns", "/shipping", "/refund", "/privacy", "/terms", "/sitemap",
 ];
 

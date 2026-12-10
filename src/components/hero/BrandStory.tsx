@@ -40,7 +40,7 @@ export function BrandStory() {
               </span>
             </Link>
             <Link
-              href="/our-boutique"
+              href="/about-us#visit"
               className="group inline-flex items-center text-sm font-medium tracking-widest uppercase text-brand-text hover:text-brand-accent transition-colors duration-300"
             >
               <span className="relative after:absolute after:-bottom-1 after:left-0 after:w-full after:h-[1px] after:bg-brand-text group-hover:after:bg-brand-accent transition-colors duration-300">

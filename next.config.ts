@@ -42,6 +42,8 @@ const nextConfig: NextConfig = {
         destination: '/collections/:slug',
         permanent: true,
       },
+      // The store page became the About Us page.
+      { source: '/our-boutique', destination: '/about-us', permanent: true },
     ];
   },
 };
