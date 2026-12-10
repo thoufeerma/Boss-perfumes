@@ -250,6 +250,15 @@ function normalizeCartData(data: CartData | null): CartData | null {
 }
 
 export async function getCart(): Promise<CartData | null> {
+  // A visitor with no cart token and no login has nothing in a cart yet. Asking WooCommerce
+  // anyway made it start (and store) a new empty session on every page view, for every
+  // shopper and search-engine bot, and the token could not be saved from a page render.
+  // The token cookie is set by the first add-to-cart, so later calls go through as normal.
+  const cookieStore = await cookies();
+  if (!cookieStore.get(CART_TOKEN_COOKIE)?.value && !(await getAuthToken())) {
+    return null; // shown as an empty cart
+  }
+
   try {
     const { data } = await fetchStoreApi("cart");
     // We do NOT update cookies here because getCart is called from Server Components (e.g. Layout)

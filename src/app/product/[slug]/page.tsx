@@ -1,10 +1,8 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { 
-  getProductBySlug, 
-  getRelatedProducts, 
-  getUpsellProducts, 
-  getCrossSellProducts 
+  getProductBySlug,
+  getRecommendations,
 } from "@/api/products";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -68,18 +66,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const localizedName = translateProductName(product.name, locale);
 
   // Fetch recommendations with fallback chain
-  let recommendations = await getRelatedProducts(product.id);
-  let recTitle = t.product.youMayAlsoLike;
-
-  if (!recommendations || recommendations.length === 0) {
-    recommendations = await getUpsellProducts(product.id);
-    if (!recommendations || recommendations.length === 0) {
-      recommendations = await getCrossSellProducts(product.id);
-      if (recommendations && recommendations.length > 0) {
-        recTitle = t.product.frequentlyBoughtTogether;
-      }
-    }
-  }
+  const { products: recommendations, kind } = await getRecommendations(product);
+  const recTitle = kind === "crossSell" ? t.product.frequentlyBoughtTogether : t.product.youMayAlsoLike;
 
   const primaryCategory = product.categories?.[0] ? {
     ...product.categories[0],

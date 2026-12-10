@@ -24,7 +24,7 @@ export function paymentMethods(locale: Locale = DEFAULT_LOCALE): PaymentMethodCo
   return [
     {
       id: "nomod",
-      name: (m.methods as any).nomod?.name || "Credit / Debit Card & Apple Pay",
+      name: (m.methods as any).nomod?.name || "Credit / Debit Card & Apple Pay (Nomod)",
       provider: "Nomod",
       enabled: paymentConfig.nomod.enabled,
       sortOrder: 1,

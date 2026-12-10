@@ -19,10 +19,11 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   images: {
-    // Serve images straight from WordPress / public instead of Vercel's Image
-    // Optimization, whose monthly allowance ran out (every /_next/image request
-    // returned 402 OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED and no photos showed).
-    unoptimized: true,
+    // Resized, compressed WebP copies of product photos, made by this server and
+    // kept on its disk (.next/cache/images). Free on a VPS. On a host that charges for
+    // image optimization (Vercel's free plan ran out and showed no photos), set
+    // NEXT_IMAGE_UNOPTIMIZED=true to serve the original files instead.
+    unoptimized: process.env.NEXT_IMAGE_UNOPTIMIZED === "true",
     remotePatterns: [
       {
         protocol: 'https',

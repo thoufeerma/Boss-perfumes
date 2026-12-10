@@ -44,10 +44,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const tokenPayload = await getCurrentUser();
+  const [tokenPayload, initialCart, locale] = await Promise.all([getCurrentUser(), getCart(), getLocale()]);
   const isAuthenticated = !!tokenPayload;
-  const initialCart = await getCart();
-  const locale = await getLocale();
 
   return (
     <html

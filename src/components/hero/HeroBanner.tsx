@@ -167,7 +167,7 @@ function BannerPicture({
       }).props
     : null;
 
-  // With images.unoptimized there is no srcSet, only src.
+  // The <source> elements carry the srcSet (none when images are unoptimized).
   const { srcSet: desktopSrcSet, ...imgProps } = desktop;
 
   return (

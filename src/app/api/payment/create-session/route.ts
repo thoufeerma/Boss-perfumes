@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     // language Tabby's hosted checkout is rendered in.
     const locale = await getLocale();
     const methods = getEnabledPaymentMethods(locale);
-    const selectedMethod = methods.find(m => m.id === paymentMethod) || methods[0] || { id: "nomod", name: "Credit / Debit Card & Apple Pay", provider: "Nomod" };
+    const selectedMethod = methods.find(m => m.id === paymentMethod) || methods[0] || { id: "nomod", name: "Credit / Debit Card & Apple Pay (Nomod)", provider: "Nomod" };
 
     // Market gate, enforced here as well as in isEligible: the client-side eligibility
     // check is advisory, and a stale or hand-rolled request could still ask for Tabby from
@@ -317,6 +317,17 @@ export async function POST(request: NextRequest) {
         console.error(`[Create Session] Could not save the payment reference on order ${orderId}.`);
         throw new Error("We couldn't start this payment. You have not been charged. Please try again.");
       }
+    }
+
+    // A note staff can see on the order, to match a payment in the Nomod dashboard to it.
+    if (selectedMethod.id === "nomod" && session.sessionId) {
+      await fetchWC(`orders/${orderId}/notes`, {
+        method: "POST",
+        body: JSON.stringify({
+          note: `Nomod payment link created for this order: ${session.redirectUrl || "(no URL)"} (link ID ${session.sessionId}). Find the payment in Nomod under this link.`,
+          customer_note: false,
+        }),
+      }).catch((error) => console.warn(`[Create Session] Could not add the Nomod note to order ${orderId}:`, error));
     }
 
     // Keep the WooCommerce cart active during payment attempt.

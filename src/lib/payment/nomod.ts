@@ -105,6 +105,9 @@ export class NomodProvider implements PaymentProvider {
             return {
               sessionId: data.id || String(request.orderId),
               redirectUrl,
+              // Nomod links have no field for our order number (only the title and note
+              // show it), so the link is recorded on the order for matching payments.
+              orderMeta: data.id ? [{ key: "_nomod_link_id", value: String(data.id) }] : undefined,
             };
           }
         } else {

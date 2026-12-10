@@ -1,4 +1,12 @@
 import { fetchWC } from "./client";
+
+/**
+ * Catalogue data (names, prices, stock, images) is reused for up to 5 minutes instead of
+ * being fetched from WooCommerce on every page view. The cart and checkout always read
+ * live prices and stock from WooCommerce, so a change made in the CMS reaches product
+ * pages within 5 minutes and is never charged out of date.
+ */
+const CATALOG_CACHE = { next: { revalidate: 300, tags: ["products"] } };
 import { getScentProfiles } from "./attributes";
 import { decodeHtmlEntities } from "@/lib/utils";
 
@@ -115,30 +123,30 @@ export function normalizeProducts(products: any): WCProduct[] {
 }
 
 export async function getProducts(params?: Record<string, string>): Promise<WCProduct[]> {
-  const products = await fetchWC("products", { params });
+  const products = await fetchWC("products", { params , ...CATALOG_CACHE });
   return normalizeProducts(products);
 }
 
 export async function getFeaturedProducts(limit = 6): Promise<WCProduct[]> {
   // Try to get actual featured products. If none are set as featured in WC, we can just get the latest products.
-  const featured = await fetchWC("products", { params: { featured: "true", per_page: limit.toString() } });
+  const featured = await fetchWC("products", { params: { featured: "true", per_page: limit.toString() } , ...CATALOG_CACHE });
   
   if (featured && featured.length > 0) {
     return normalizeProducts(featured);
   }
   
   // Fallback: just return the latest products if no featured products exist
-  const fallback = await fetchWC("products", { params: { per_page: limit.toString() } });
+  const fallback = await fetchWC("products", { params: { per_page: limit.toString() } , ...CATALOG_CACHE });
   return normalizeProducts(fallback);
 }
 
 export async function getProductBySlug(slug: string): Promise<WCProduct | null> {
-  const products = await fetchWC("products", { params: { slug } });
+  const products = await fetchWC("products", { params: { slug } , ...CATALOG_CACHE });
   return products && products.length > 0 ? normalizeProduct(products[0]) : null;
 }
 
 export async function getProductsByCategory(categoryId: number, params?: Record<string, string>): Promise<WCProduct[]> {
-  const products = await fetchWC("products", { params: { category: categoryId.toString(), ...params } });
+  const products = await fetchWC("products", { params: { category: categoryId.toString(), ...params } , ...CATALOG_CACHE });
   return normalizeProducts(products);
 }
 
@@ -222,30 +230,32 @@ export async function getFilteredProducts(filters: Record<string, any>): Promise
     }
   }
 
-  const products = await fetchWC("products", { params });
+  const products = await fetchWC("products", { params , ...CATALOG_CACHE });
   return normalizeProducts(products);
 }
 
 export async function getProductsByIds(ids: number[]): Promise<WCProduct[]> {
   if (!ids || ids.length === 0) return [];
-  const products = await fetchWC("products", { params: { include: ids.join(","), per_page: ids.length.toString() } });
+  const products = await fetchWC("products", { params: { include: ids.join(","), per_page: ids.length.toString() } , ...CATALOG_CACHE });
   return normalizeProducts(products);
 }
 
-export async function getRelatedProducts(productId: number): Promise<WCProduct[]> {
-  const product = await fetchWC(`products/${productId}`);
-  if (!product || !product.related_ids || product.related_ids.length === 0) return [];
-  return getProductsByIds(product.related_ids);
-}
-
-export async function getUpsellProducts(productId: number): Promise<WCProduct[]> {
-  const product = await fetchWC(`products/${productId}`);
-  if (!product || !product.upsell_ids || product.upsell_ids.length === 0) return [];
-  return getProductsByIds(product.upsell_ids);
-}
-
-export async function getCrossSellProducts(productId: number): Promise<WCProduct[]> {
-  const product = await fetchWC(`products/${productId}`);
-  if (!product || !product.cross_sell_ids || product.cross_sell_ids.length === 0) return [];
-  return getProductsByIds(product.cross_sell_ids);
+/**
+ * Products to suggest on a product page: related, else upsells, else cross-sells. Uses the
+ * IDs already on the product, so the product is not fetched again for each list.
+ */
+export async function getRecommendations(
+  product: Pick<WCProduct, "related_ids" | "upsell_ids" | "cross_sell_ids">
+): Promise<{ products: WCProduct[]; kind: "related" | "upsell" | "crossSell" }> {
+  const lists = [
+    { kind: "related" as const, ids: product.related_ids },
+    { kind: "upsell" as const, ids: product.upsell_ids },
+    { kind: "crossSell" as const, ids: product.cross_sell_ids },
+  ];
+  for (const { kind, ids } of lists) {
+    if (!ids?.length) continue;
+    const products = await getProductsByIds(ids);
+    if (products.length > 0) return { products, kind };
+  }
+  return { products: [], kind: "related" };
 }
